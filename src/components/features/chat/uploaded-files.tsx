@@ -9,6 +9,7 @@ export function UploadedFiles() {
     loadingFiles,
     loadingImages,
     imagesMarkedUploadAsFile,
+    fileUploadProgress,
     removeFile,
     removeImage,
     toggleImageUploadAsFile,
@@ -42,6 +43,7 @@ export function UploadedFiles() {
             file={file}
             onRemove={() => handleRemoveFile(index)}
             isLoading={loadingFiles.includes(file.name)}
+            uploadProgress={fileUploadProgress[file.name]}
           />
         ))}
 
@@ -55,6 +57,7 @@ export function UploadedFiles() {
               file={tempFile}
               onRemove={() => {}} // No remove action during loading
               isLoading
+              uploadProgress={fileUploadProgress[fileName]}
             />
           );
         })}

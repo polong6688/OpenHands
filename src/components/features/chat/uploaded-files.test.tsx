@@ -13,10 +13,12 @@ vi.mock("./uploaded-file", () => ({
     file,
     onRemove,
     isLoading,
+    uploadProgress,
   }: {
     file: File;
     onRemove: () => void;
     isLoading: boolean;
+    uploadProgress?: number;
   }) => (
     <button
       type="button"
@@ -24,6 +26,7 @@ vi.mock("./uploaded-file", () => ({
       data-name={file.name}
       data-loading={String(isLoading)}
       data-size={String(file.size)}
+      data-progress={uploadProgress === undefined ? "" : String(uploadProgress)}
       onClick={onRemove}
     >
       {file.name}
@@ -78,6 +81,7 @@ function setStore(
     loadingFiles: string[];
     loadingImages: string[];
     imagesMarkedUploadAsFile: string[];
+    fileUploadProgress: Record<string, number>;
   }> = {},
 ) {
   mockUseConversationStore.mockReturnValue({
@@ -86,6 +90,7 @@ function setStore(
     loadingFiles: [],
     loadingImages: [],
     imagesMarkedUploadAsFile: [],
+    fileUploadProgress: {},
     removeFile,
     removeImage,
     toggleImageUploadAsFile,
@@ -132,6 +137,19 @@ describe("UploadedFiles", () => {
     render(<UploadedFiles />);
 
     expect(screen.getByTestId(testId)).toBeInTheDocument();
+  });
+
+  it("passes upload progress to the file card", () => {
+    setStore({
+      files: [new File([], "uploading.txt"), new File([], "idle.txt")],
+      fileUploadProgress: { "uploading.txt": 42 },
+    });
+
+    render(<UploadedFiles />);
+
+    const cards = screen.getAllByTestId("uploaded-file");
+    expect(cards[0]).toHaveAttribute("data-progress", "42");
+    expect(cards[1]).toHaveAttribute("data-progress", "");
   });
 
   it("renders regular and loading files with their exact loading state", () => {

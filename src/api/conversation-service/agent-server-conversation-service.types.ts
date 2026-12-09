@@ -332,6 +332,7 @@ export interface RuntimeConversationStats {
 export interface UsageBreakdownEntry {
   modelName: string;
   accumulatedCost: number;
+  hasUnpricedUsage?: boolean;
   usage: Pick<
     TokenUsage,
     | "prompt_tokens"

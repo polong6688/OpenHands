@@ -21,6 +21,7 @@ import {
   CanvasExtensionsRuntimeProvider,
   useCanvasExtensionsRuntime,
 } from "./canvas-extensions-runtime";
+import { CanvasExtensionConversationPanel } from "./canvas-extension-conversation-panel";
 
 const backend: Backend = {
   id: "extension-backend",
@@ -77,6 +78,7 @@ function renderRuntime(
     activate: (host: CanvasExtensionHost) => void | (() => void);
   }>,
   path = "/",
+  children: React.ReactNode = null,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -94,6 +96,7 @@ function renderRuntime(
               />
               <Route path="*" element={null} />
             </Routes>
+            {children}
           </CanvasExtensionsRuntimeProvider>
         </MemoryRouter>
       </ActiveBackendProvider>
@@ -255,7 +258,7 @@ describe("CanvasExtensionsRuntimeProvider", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("lets page cleanups save to storage, even after they return, when the App is re-activated", async () => {
+  it("lets page and panel cleanups save to storage, even after they return, when the App is re-activated", async () => {
     // Arrange
     const savedPaths: string[] = [];
     server.use(
@@ -286,13 +289,34 @@ describe("CanvasExtensionsRuntimeProvider", () => {
             );
           };
         });
+        host.registerConversationPanel({
+          id: "notes",
+          title: "Notes",
+          mount: ({ container }) => {
+            container.append("Notes mounted");
+            return () => {
+              events.push("panel cleanup");
+              saves.push(
+                (async () => {
+                  await host.storage.get("panel");
+                  await host.storage.set("panel", 1);
+                })(),
+              );
+            };
+          },
+        });
       },
     });
     const { queryClient } = renderRuntime(
       moduleLoader,
       "/extensions/demo-extension/dashboard",
+      <CanvasExtensionConversationPanel
+        tab="app:demo-extension:notes"
+        conversationId="conv-1"
+      />,
     );
     await screen.findByText("Dashboard mounted");
+    await screen.findByText("Notes mounted");
     const appStorage = vi.mocked(CanvasExtensionsService.createAppStorage).mock
       .results[0].value as ReturnType<
       typeof CanvasExtensionsService.createAppStorage
@@ -311,12 +335,13 @@ describe("CanvasExtensionsRuntimeProvider", () => {
     await waitFor(() => expect(moduleLoader).toHaveBeenCalledTimes(2));
 
     // Assert
-    await waitFor(() => expect(events).toHaveLength(2));
+    await waitFor(() => expect(events).toHaveLength(3));
     expect(events.at(-1)).toBe("storage closes");
-    expect(saves).toHaveLength(1);
+    expect(saves).toHaveLength(2);
     await expect(Promise.all(saves)).resolves.toBeDefined();
-    expect(savedPaths).toEqual([
+    expect(savedPaths.sort()).toEqual([
       "/home/me/.openhands/canvas-extensions/storage/demo-extension/user/page.json",
+      "/home/me/.openhands/canvas-extensions/storage/demo-extension/user/panel.json",
     ]);
   });
 

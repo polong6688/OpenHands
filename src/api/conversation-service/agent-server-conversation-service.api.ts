@@ -99,7 +99,6 @@ import {
 } from "../automation-form-client-tool";
 import type { DeploymentCapabilities } from "#/manifests/types";
 import { CANVAS_UI_CLIENT_TOOL } from "../canvas-ui-client-tool";
-import { LAUNCH_CHILD_CONVERSATION_CLIENT_TOOL } from "../launch-child-conversation-client-tool";
 import type {
   GetHooksResponse,
   PluginSpec,
@@ -843,7 +842,6 @@ class AgentServerConversationService {
           ? {
               client_tools: [
                 CANVAS_UI_CLIENT_TOOL,
-                LAUNCH_CHILD_CONVERSATION_CLIENT_TOOL,
                 buildAutomationFormUpdateClientTool(
                   automationSetupCapabilities,
                 ),

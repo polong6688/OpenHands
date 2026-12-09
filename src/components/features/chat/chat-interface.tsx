@@ -125,9 +125,12 @@ export function ChatInterface({
     errorClassification,
     removeErrorMessage,
     setErrorMessage,
+    plannerError,
+    removePlannerError,
   } = useErrorMessageStore();
   const budgetLimitError = useBudgetLimitError(errorMessage);
   const acpReauth = useAcpReauthAction(errorCode);
+  const plannerAcpReauth = useAcpReauthAction(plannerError?.code ?? null);
   const { isTask, taskStatus, taskDetail } = useTaskPolling();
   // Hide empty-state chrome for the entire `/conversations/task-{uuid}` route,
   // including the brief READY window before redirect completes.
@@ -917,7 +920,7 @@ export function ChatInterface({
               conversationWebSocket && (
                 <ConnectionRecoveryNotice
                   state={conversationWebSocket.recoveryState}
-                  onRetry={conversationWebSocket.reconnect}
+                  onRetry={() => conversationWebSocket.reconnect()}
                 />
               )}
             {errorMessage && !hideConnectionError && (
@@ -934,10 +937,30 @@ export function ChatInterface({
                 onDismiss={removeErrorMessage}
                 onRetry={
                   errorMessage === SERVER_CONNECTION_ERROR_MESSAGE
-                    ? () => conversationWebSocket?.reconnect()
+                    ? () => conversationWebSocket?.reconnect("main")
                     : undefined
                 }
                 onReauth={acpReauth.onReauth}
+              />
+            )}
+            {plannerError && (
+              <ErrorMessageBanner
+                sourceLabel={t(I18nKey.COMMON$PLANNER)}
+                message={
+                  plannerAcpReauth.hint
+                    ? `${plannerError.message}\n${plannerAcpReauth.hint}`
+                    : plannerError.message
+                }
+                link={plannerAcpReauth.link}
+                code={plannerError.code}
+                classification={plannerError.classification}
+                onDismiss={removePlannerError}
+                onRetry={
+                  plannerError.message === SERVER_CONNECTION_ERROR_MESSAGE
+                    ? () => conversationWebSocket?.reconnect("planner")
+                    : undefined
+                }
+                onReauth={plannerAcpReauth.onReauth}
               />
             )}
 
